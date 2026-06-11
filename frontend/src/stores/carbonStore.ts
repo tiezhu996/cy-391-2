@@ -3,17 +3,25 @@ import { BADGES } from "../constants/badges";
 import { loadRecords, saveRecords } from "../storage/indexedDb";
 import type { Badge, CarbonRecord } from "../types/carbon";
 
+function getCurrentMonth(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
 interface CarbonState {
   records: CarbonRecord[];
   badges: Badge[];
+  selectedMonth: string;
   hydrate: () => Promise<void>;
   addRecord: (record: CarbonRecord) => void;
   replaceRecords: (records: CarbonRecord[]) => void;
+  setSelectedMonth: (month: string) => void;
 }
 
 export const useCarbonStore = create<CarbonState>((set, get) => ({
   records: [],
   badges: BADGES.map((b) => ({ ...b, unlocked: false })),
+  selectedMonth: getCurrentMonth(),
   hydrate: async () => set({ records: await loadRecords() }),
   addRecord: (record) => {
     const records = [record, ...get().records];
@@ -23,7 +31,8 @@ export const useCarbonStore = create<CarbonState>((set, get) => ({
   replaceRecords: (records) => {
     saveRecords(records);
     set({ records, badges: unlockBadges(records) });
-  }
+  },
+  setSelectedMonth: (month) => set({ selectedMonth: month })
 }));
 
 function unlockBadges(records: CarbonRecord[]): Badge[] {
